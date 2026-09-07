@@ -18,7 +18,12 @@ a server stays on the drawer's client — see [Persistence](#how-it-works).
 
 ## Building & running
 
-Requires **Java 25** (JDK 25). From the project root:
+Requires **Java 25** (JDK 25) - and Gradle itself has to *run* on it, not just
+compile with it. If `gradlew` reports "This build uses a Java 17 JVM", point
+`JAVA_HOME` at the JDK 25 install before building; Loom refuses to resolve on
+anything below 21.
+
+From the project root:
 
 ```
 ./gradlew build        # builds the mod jar into build/libs/

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.2
+## 1.4.0
 
 ### Runs on newer Minecraft versions instead of refusing to load
 
