@@ -20,13 +20,27 @@ dependencies {
 // The plugin only uses the Bukkit API and plain Java, so it is compiled
 // against an older Paper API on purpose: nothing here touches version
 // specific internals, and a lower target keeps it loading on more servers.
+//
+// A toolchain rather than source/target compatibility. Those two only ask the
+// compiler to accept and emit an older format, and fail outright when Gradle
+// itself is running on a JDK older than the one asked for - which is where
+// "invalid source release: 21" comes from. A toolchain instead tells Gradle to
+// go and find a JDK 25, whatever it was launched with, which is the same JDK
+// the mod already needs.
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.encoding = 'UTF-8'
+
+	// Compiled by 25, but against the Java 21 API and emitting Java 21
+	// bytecode, so it loads on servers running 21. release does check the API,
+	// which targetCompatibility never did: this way using something added after
+	// 21 is a compile error here rather than a crash on someone's server.
+	it.options.release = 21
 }
 
 processResources {

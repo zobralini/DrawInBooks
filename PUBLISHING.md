@@ -38,6 +38,11 @@ cd paper
 .\gradlew build
 ```
 
+Both builds need **JDK 25**, and Gradle has to be running on it, not merely
+compiling with it. If either reports "invalid source release" or "This build
+uses a Java 17 JVM", point `JAVA_HOME` at the JDK 25 install and run
+`gradlew --stop` first - a daemon started on the old JVM outlives the change.
+
 That produces `paper/build/libs/drawinbooks-paper-1.4.0.jar`. Upload it as a
 second file on the same Modrinth version, or as its own project — Modrinth
 allows additional files per version, which is the simpler option.
