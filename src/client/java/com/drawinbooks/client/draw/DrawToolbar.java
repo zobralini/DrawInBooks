@@ -201,12 +201,23 @@ public final class DrawToolbar {
 	 * both the vanilla screen and Scribble's.
 	 */
 	private void blockTextInput(Screen screen, PageArea pageArea) {
-		ScreenMouseEvents.allowMouseClick(screen).register(
-				(s, event) -> !isCanvasInput(pageArea, event));
+		// These handlers do double duty: they keep the vanilla text layer from
+		// reacting to canvas clicks, and they are also where the canvas learns
+		// which buttons are held. One listener per event, so the tracking
+		// happens whatever the verdict is.
+		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+			CanvasInput.press(event);
+			return !isCanvasInput(pageArea, event);
+		});
 		ScreenMouseEvents.allowMouseDrag(screen).register(
 				(s, event, dx, dy) -> !isCanvasInput(pageArea, event));
-		ScreenMouseEvents.allowMouseRelease(screen).register(
-				(s, event) -> !isCanvasInput(pageArea, event));
+		ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> {
+			CanvasInput.release(event);
+			return !isCanvasInput(pageArea, event);
+		});
+
+		// A button released after the screen is gone is a release nobody sees.
+		ScreenEvents.remove(screen).register(closed -> CanvasInput.clear());
 
 		ScreenKeyboardEvents.allowCharType(screen).register(
 				(s, event) -> !this.session.isDrawMode());

@@ -5,8 +5,6 @@ import java.util.function.IntSupplier;
 import com.drawinbooks.client.config.DrawConfig;
 import com.drawinbooks.component.PageBitmaps;
 
-import net.minecraft.client.Minecraft;
-
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -17,12 +15,13 @@ import net.minecraft.network.chat.Component;
  * Invisible widget laid over the vanilla page area. It renders the current
  * page's drawing and paints while a mouse button is held.
  *
- * <p><b>Input is polled, not taken from click events.</b> The
- * vanilla book screen handles clicks on the page area itself (text cursor
- * placement) and consumes them, so a child widget never reliably sees them.
- * Polling the button state each frame sidesteps event-dispatch ordering
- * entirely, and it also gives continuous painting while dragging. Consecutive
- * frames are joined with a Bresenham line so fast strokes don't leave gaps.
+ * <p><b>Painting is driven per frame, not per click event.</b> The vanilla
+ * book screen handles clicks on the page area itself (text cursor placement)
+ * and consumes them, so a child widget never reliably sees them. Instead the
+ * button state is collected at screen level by {@link CanvasInput} and read
+ * here each frame, which sidesteps event-dispatch ordering entirely and gives
+ * continuous painting while dragging. Consecutive frames are joined with a
+ * Bresenham line so fast strokes don't leave gaps.
  *
  * <p>The widget itself never consumes mouse events; suppressing the vanilla
  * text layer while draw mode is on is handled at screen level in
@@ -98,13 +97,11 @@ public final class DrawCanvasWidget extends AbstractWidget {
 	}
 
 	private void handleInput(int px, int py, boolean overCanvas) {
-		// Through Minecraft's own MouseHandler rather than the window library
-		// directly: 26.3 replaced GLFW with SDL, and the LWJGL GLFW class is
-		// not on the classpath there at all.
-		var mouse = Minecraft.getInstance().mouseHandler;
-		boolean left = mouse.isLeftPressed();
-		boolean right = mouse.isRightPressed();
-		boolean middle = mouse.isMiddlePressed();
+		// Button state comes from the screen's own press and release events,
+		// collected by CanvasInput - see there for why it is not polled.
+		boolean left = CanvasInput.isDrawHeld();
+		boolean right = CanvasInput.isEraseHeld();
+		boolean middle = CanvasInput.isPickHeld();
 
 		// Middle click takes the color under the cursor. On the press edge
 		// only: this runs every frame, and holding the button should not keep

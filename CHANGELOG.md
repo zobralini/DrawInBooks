@@ -16,10 +16,23 @@ on 26.3, it is not on the classpath at all. Opening a book crashed the game
 with `NoClassDefFoundError`.
 
 All of that now goes through Minecraft's own abstractions instead:
-`MouseHandler` for button state, `Minecraft.hasShiftDown()` and friends for
-modifiers, and the input event's own `isCopy()` / `isPaste()` / `isEscape()`
-for those chords. Nothing in the mod touches a window library any more, which
-is both why it survives the SDL move and why it will survive the next one.
+`Minecraft.hasShiftDown()` and friends for modifiers, and the input event's own
+`isCopy()` / `isPaste()` / `isEscape()` for those chords. Nothing in the mod
+touches a window library any more, which is both why it survives the SDL move
+and why it will survive the next one.
+
+**Mouse buttons are no longer polled.** The canvas asked
+`MouseHandler.isLeftPressed()` once per frame. That is right on 26.2 and wrong
+on 26.3, where the right button came back permanently held: the eraser ran
+continuously without a click, the pen erased instead of drawing, and nothing
+could be drawn at all.
+
+Button state is now built from the press and release events the book screen
+already receives, and each button is identified by **what it is bound to**
+rather than by its number, since numbering belongs to the window library and
+the library changed. Attack draws, use erases, pick-block picks up the ink
+under the cursor. A player who has swapped their mouse buttons now gets what
+they expect instead of what the hardware reports.
 
 **The button background degrades instead of crashing.** Blitting a texture
 needs a render pipeline constant, and `RenderPipelines.GUI_TEXTURED` exists in
