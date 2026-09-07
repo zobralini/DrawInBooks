@@ -39,12 +39,15 @@ needs a render pipeline constant, and `RenderPipelines.GUI_TEXTURED` exists in
 26.2 but not in 26.3, so the mode toggle's parchment background was the next
 thing to bring the game down.
 
-Rather than name that field in the bytecode, the pipeline is now looked up by
-name at runtime. The class is still there on 26.3, only the field was renamed,
-so asking it what it actually has finds whatever the pipeline is called now.
-If a version has nothing that looks like one, the toolbar goes frameless and
-the log lists what that version does have - which is a bug report that
-diagnoses itself.
+It turned out not to be a renamed field: on 26.3 the entire `RenderPipeline`
+class is gone, so every route through it fails. The background is now drawn
+with the blit that takes no pipeline at all, only a texture and two corners,
+which is all a button background ever needed.
+
+**A crosshair over the page while drawing**, instead of the text caret the edit
+box underneath asks for. It is requested once the whole screen has been
+extracted, because the request is a single field and the screen writes to it
+after its children - a widget asking on its own is simply overwritten.
 
 **The trade.** Accepting every later version means the mod can no longer
 promise that a future Minecraft has not moved something it hooks into, and if

@@ -11,8 +11,11 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -94,6 +97,12 @@ public final class DrawToolbar {
 	 * Components every frame for text that almost never differs.
 	 */
 	private int labelState = -1;
+
+	/**
+	 * Cleared the first time asking for a cursor shape fails, so the attempt is
+	 * made once per session rather than once per frame.
+	 */
+	private static boolean cursorSupported = true;
 
 	public DrawToolbar(DrawingSession session, IntSupplier currentPage) {
 		this.session = session;
@@ -219,6 +228,21 @@ public final class DrawToolbar {
 		// A button released after the screen is gone is a release nobody sees.
 		ScreenEvents.remove(screen).register(closed -> CanvasInput.clear());
 
+		// A crosshair over the page while drawing, instead of the text caret
+		// the edit box underneath asks for. A crosshair rather than a hand
+		// because the canvas is one bitmap pixel per GUI pixel, and it is the
+		// one shape that says which pixel is about to be hit.
+		//
+		// Requested from afterExtract, which runs once the whole screen has
+		// been extracted. A widget can ask too, but the request is a single
+		// field and the screen writes to it after its children, so anything a
+		// widget asks for is overwritten before it reaches the window.
+		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, tickProgress) -> {
+			if (this.session.isDrawMode() && pageArea.contains(mouseX, mouseY)) {
+				requestCrosshair(graphics);
+			}
+		});
+
 		ScreenKeyboardEvents.allowCharType(screen).register(
 				(s, event) -> !this.session.isDrawMode());
 
@@ -254,6 +278,28 @@ public final class DrawToolbar {
 
 			return event.isEscape();
 		});
+	}
+
+	/**
+	 * Asks for a crosshair, once it is known that asking works.
+	 *
+	 * <p>Cursor shapes are a young API and this mod aims at versions it cannot
+	 * test against, so the first failure disables the attempt for the session
+	 * and leaves the caret alone. Nothing about drawing depends on it.
+	 */
+	private static void requestCrosshair(GuiGraphicsExtractor graphics) {
+		if (!cursorSupported) {
+			return;
+		}
+
+		try {
+			graphics.requestCursor(CursorTypes.CROSSHAIR);
+		} catch (Throwable unavailable) {
+			cursorSupported = false;
+			DrawInBooks.LOGGER.warn(
+					"This Minecraft version does not let a screen request a cursor shape, so the text caret "
+							+ "stays while drawing: {}", unavailable.toString());
+		}
 	}
 
 	private boolean isCanvasInput(PageArea pageArea, MouseButtonEvent event) {
