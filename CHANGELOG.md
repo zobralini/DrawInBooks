@@ -21,6 +21,14 @@ modifiers, and the input event's own `isCopy()` / `isPaste()` / `isEscape()`
 for those chords. Nothing in the mod touches a window library any more, which
 is both why it survives the SDL move and why it will survive the next one.
 
+**The button background degrades instead of crashing.** Blitting a texture
+needs a render pipeline constant, and `RenderPipelines.GUI_TEXTURED` exists in
+26.2 but not in 26.3, so the mode toggle's parchment background was the next
+thing to bring the game down. It is now attempted once and, if the pipeline
+isn't there, the toolbar simply goes frameless for the rest of the session and
+says so in the log. A background is decoration; losing it should cost a frame,
+not the game.
+
 **The trade.** Accepting every later version means the mod can no longer
 promise that a future Minecraft has not moved something it hooks into, and if
 that happens the failure is a crash rather than a polite message. In exchange

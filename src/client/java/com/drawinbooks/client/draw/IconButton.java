@@ -1,5 +1,7 @@
 package com.drawinbooks.client.draw;
 
+import com.drawinbooks.DrawInBooks;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -55,6 +57,13 @@ public final class IconButton extends AbstractWidget {
 	/** Height of one frame in that sheet; the sheet holds two, stacked. */
 	private final int frameHeight;
 
+	/**
+	 * Cleared the first time drawing a background fails, so the attempt is made
+	 * once per session rather than once per frame. Shared by every button,
+	 * because the cause is the Minecraft version rather than any one button.
+	 */
+	private static boolean backgroundSupported = true;
+
 	public IconButton(int x, int y, int width, int height, Component message, OnPress action) {
 		this(x, y, width, height, message, action, null);
 	}
@@ -72,15 +81,9 @@ public final class IconButton extends AbstractWidget {
 
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		boolean textured = this.texture != null;
+		boolean textured = this.texture != null && drawBackground(graphics);
 
-		if (textured) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture,
-					getX(), getY(),
-					0.0F, this.isHovered ? this.frameHeight : 0.0F,
-					this.width, this.height,
-					this.width, this.frameHeight * 2);
-		} else if (this.isHovered) {
+		if (!textured && this.isHovered) {
 			graphics.fill(getX(), getY(), getX() + this.width, getY() + this.height, HOVER_TINT);
 		}
 
@@ -100,6 +103,44 @@ public final class IconButton extends AbstractWidget {
 		// lets the color swatch draw itself red / black / blue / green / yellow.
 		graphics.text(font, label, textX, textY,
 				textured ? TEXTURED_LABEL_COLOR : LABEL_COLOR, !textured);
+	}
+
+	/**
+	 * Draws the button's background sheet.
+	 *
+	 * <p>Wrapped in a catch of {@link Throwable} on purpose, and the catch is
+	 * the point rather than an afterthought. Blitting needs a render pipeline
+	 * constant, and those move: {@code RenderPipelines.GUI_TEXTURED} exists in
+	 * 26.2 and does not in 26.3, so on 26.3 this line throws
+	 * {@link NoSuchFieldError} the first time a book is opened. Linkage errors
+	 * are not exceptions a normal {@code catch} would see, which is why the net
+	 * is this wide.
+	 *
+	 * <p>A background is decoration. Losing it should cost the button its frame
+	 * and nothing else, so the failure is recorded once and every later frame
+	 * quietly draws the frameless version instead.
+	 *
+	 * @return whether the background was actually drawn
+	 */
+	private boolean drawBackground(GuiGraphicsExtractor graphics) {
+		if (!backgroundSupported) {
+			return false;
+		}
+
+		try {
+			graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture,
+					getX(), getY(),
+					0.0F, this.isHovered ? this.frameHeight : 0.0F,
+					this.width, this.height,
+					this.width, this.frameHeight * 2);
+			return true;
+		} catch (Throwable unavailable) {
+			backgroundSupported = false;
+			DrawInBooks.LOGGER.warn(
+					"This Minecraft version does not provide the GUI texture pipeline this mod draws button "
+							+ "backgrounds with, so the toolbar will be frameless: {}", unavailable.toString());
+			return false;
+		}
 	}
 
 	@Override
