@@ -44,6 +44,16 @@ class is gone, so every route through it fails. The background is now drawn
 with the blit that takes no pipeline at all, only a texture and two corners,
 which is all a button background ever needed.
 
+**Ctrl-Z and Ctrl-G work again.** Copy and paste survived the move to 26.3
+because they go through Minecraft's own `isCopy` and `isPaste`; undo and the
+settings hotkey did not, because there is no predicate for those and they were
+matched against a key code. Codes belong to the window library, and 26.3
+changed libraries.
+
+They are now matched by Minecraft's own name for the key, `key.keyboard.z`,
+which means the same thing on every version whatever the library underneath
+calls it.
+
 **A crosshair over the page while drawing**, instead of the text caret the edit
 box underneath asks for. It is requested once the whole screen has been
 extracted, because the request is a single field and the screen writes to it

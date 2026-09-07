@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 
 import net.minecraft.ChatFormatting;
@@ -18,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -63,6 +65,13 @@ public final class DrawToolbar {
 	private static final String GLYPH_PASTE = "\u24DF"; // circled p: paste onto this page
 	private static final String GLYPH_SETTINGS = "\u25CE"; // bullseye: settings
 
+	/**
+	 * Minecraft's own names for the two keys it has no predicate for. Names
+	 * rather than codes, because codes belong to the window library.
+	 */
+	private static final String KEY_UNDO = "key.keyboard.z";
+	private static final String KEY_SETTINGS = "key.keyboard.g";
+
 	/** Shown instead of the size while Ctrl / Alt / Shift is held. */
 	private static final String GLYPH_BIGGER = "\u207A";
 	private static final String GLYPH_SMALLER = "\u207B";
@@ -103,6 +112,9 @@ public final class DrawToolbar {
 	 * made once per session rather than once per frame.
 	 */
 	private static boolean cursorSupported = true;
+
+	/** Cleared if this version cannot translate a key press into a named key. */
+	private static boolean namedKeysSupported = true;
 
 	public DrawToolbar(DrawingSession session, IntSupplier currentPage) {
 		this.session = session;
@@ -190,7 +202,7 @@ public final class DrawToolbar {
 	/** Ctrl-G opens settings from any book screen, toolbar or not. */
 	private static void registerSettingsHotkey(Screen screen) {
 		ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
-			if (event.hasControlDown() && isLetter(event.input(), 'G')) {
+			if (event.hasControlDown() && isKey(event, KEY_SETTINGS)) {
 				openSettings(screen);
 				return false;
 			}
@@ -270,7 +282,7 @@ public final class DrawToolbar {
 				return false;
 			}
 
-			if (event.hasControlDown() && isLetter(event.input(), 'Z')) {
+			if (event.hasControlDown() && isKey(event, KEY_UNDO)) {
 				this.session.undo();
 				update();
 				return false;
@@ -482,15 +494,34 @@ public final class DrawToolbar {
 	}
 
 	/**
-	 * Whether a key code names the given letter.
+	 * Whether a key press is the named key, asked by <b>Minecraft's own name
+	 * for it</b> rather than by a numeric code.
 	 *
-	 * <p>Only for the two shortcuts Minecraft has no predicate of its own for;
-	 * copy, paste and escape all go through its own. Both cases are accepted
-	 * because the code is whatever the window library reports, and the two
-	 * disagree: GLFW names letter keys by their uppercase character, SDL by the
-	 * lowercase one.
+	 * <p>Only needed for the two shortcuts Minecraft has no predicate of its
+	 * own for; copy, paste and escape go through {@code isCopy} and friends.
+	 *
+	 * <p>Comparing codes does not survive a version change. GLFW numbers letter
+	 * keys by their uppercase character, SDL by something else entirely, and
+	 * accepting either case - which is what this used to do - still failed on
+	 * 26.3 because the code there is neither. The name {@code key.keyboard.z}
+	 * is Minecraft's own and means the same thing on every version, whatever
+	 * the window library underneath calls it.
 	 */
-	private static boolean isLetter(int input, char upper) {
-		return input == upper || input == Character.toLowerCase(upper);
+	private static boolean isKey(KeyEvent event, String name) {
+		if (namedKeysSupported) {
+			try {
+				return name.equals(InputConstants.getKey(event).getName());
+			} catch (Throwable unavailable) {
+				namedKeysSupported = false;
+				DrawInBooks.LOGGER.warn(
+						"This Minecraft version cannot name keys, so Ctrl-Z and Ctrl-G fall back to guessing "
+								+ "at the key code and may not work: {}", unavailable.toString());
+			}
+		}
+
+		// Last resort: the code as GLFW would have reported it. Right on 26.2,
+		// where this path is never reached anyway, and a guess elsewhere.
+		char letter = name.charAt(name.length() - 1);
+		return event.input() == Character.toUpperCase(letter) || event.input() == letter;
 	}
 }
