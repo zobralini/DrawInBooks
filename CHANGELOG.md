@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.2
+
+### Runs on newer Minecraft versions instead of refusing to load
+
+The Minecraft dependency was `~26.2`, which means 26.2 and its patch releases
+and nothing else, so 26.3 snapshots were rejected outright.
+
+It is now `>=26.2-`, which admits pre-releases and every later version. This is
+a deliberate trade: the mod can no longer promise that a future Minecraft will
+not move something it hooks into, and if that happens the failure is a crash on
+startup rather than a polite message. In exchange nobody has to wait for a
+release that only changes one line, and the mod keeps working across the
+patch releases where nothing changed at all.
+
+If a future version ever does break it, the fix ships as a normal update.
+
 ## 1.3.1
 
 ### Fixed: crash on an older Fabric API
