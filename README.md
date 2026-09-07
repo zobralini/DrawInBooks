@@ -281,7 +281,7 @@ cursor highlight flip between 1 and 2 px as the mouse moves, and centering a
 smaller bitmap wastes page area. Matching the two exactly is the only mapping
 that is both uniform and full-page.
 
-**Input** — the canvas polls the GLFW mouse button state each frame rather
+**Input** — the canvas polls the mouse button state each frame rather
 than listening for click events, because vanilla `BookEditScreen` handles
 clicks on the page area itself (text cursor placement) and consumes them
 before child widgets see them. Polling sidesteps dispatch ordering, gives
@@ -290,6 +290,18 @@ Bresenham line so fast strokes don't leave gaps. A stroke may only *begin*
 inside the canvas, and the widget never consumes mouse events, so text mode
 behaves exactly like vanilla. Left button uses the selected tool; right
 button always erases.
+
+Polling goes through Minecraft's `MouseHandler` and `Minecraft.hasShiftDown()`
+rather than the window library directly, and the chords that have one
+(`isCopy`, `isPaste`, `isEscape`) go through the input event's own predicates.
+That is not fastidiousness: **26.3 replaced GLFW with SDL**, and a mod holding
+a reference to `org.lwjgl.glfw.GLFW` does not misbehave there, it fails to
+link. Reaching past Minecraft for something Minecraft already exposes ties you
+to a detail nobody promised would stay put.
+
+The two shortcuts with no Minecraft predicate, Ctrl-Z and Ctrl-G, match by
+letter and accept either case, because GLFW names letter keys by their
+uppercase character and SDL by the lowercase one.
 
 **Persistence** — committed both when vanilla saves (`saveChanges`) and when
 the screen closes. Both are needed: pressing `Sign` calls `saveChanges`

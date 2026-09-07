@@ -13,13 +13,11 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-import org.lwjgl.glfw.GLFW;
-
 /**
  * Invisible widget laid over the vanilla page area. It renders the current
  * page's drawing and paints while a mouse button is held.
  *
- * <p><b>Input is polled from GLFW, not taken from click events.</b> The
+ * <p><b>Input is polled, not taken from click events.</b> The
  * vanilla book screen handles clicks on the page area itself (text cursor
  * placement) and consumes them, so a child widget never reliably sees them.
  * Polling the button state each frame sidesteps event-dispatch ordering
@@ -100,10 +98,13 @@ public final class DrawCanvasWidget extends AbstractWidget {
 	}
 
 	private void handleInput(int px, int py, boolean overCanvas) {
-		long window = Minecraft.getInstance().getWindow().handle();
-		boolean left = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-		boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
-		boolean middle = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
+		// Through Minecraft's own MouseHandler rather than the window library
+		// directly: 26.3 replaced GLFW with SDL, and the LWJGL GLFW class is
+		// not on the classpath there at all.
+		var mouse = Minecraft.getInstance().mouseHandler;
+		boolean left = mouse.isLeftPressed();
+		boolean right = mouse.isRightPressed();
+		boolean middle = mouse.isMiddlePressed();
 
 		// Middle click takes the color under the cursor. On the press edge
 		// only: this runs every frame, and holding the button should not keep

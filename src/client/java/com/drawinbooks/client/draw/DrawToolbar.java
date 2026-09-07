@@ -19,8 +19,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-import org.lwjgl.glfw.GLFW;
-
 /**
  * The little strip of controls next to the book: a framed draw/text toggle,
  * and under it the frameless tool icons.
@@ -183,8 +181,7 @@ public final class DrawToolbar {
 	/** Ctrl-G opens settings from any book screen, toolbar or not. */
 	private static void registerSettingsHotkey(Screen screen) {
 		ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> {
-			if (event.key() == GLFW.GLFW_KEY_G
-					&& isKeyDown(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL)) {
+			if (event.hasControlDown() && isLetter(event.input(), 'G')) {
 				openSettings(screen);
 				return false;
 			}
@@ -219,35 +216,32 @@ public final class DrawToolbar {
 				return true;
 			}
 
-			boolean control = isKeyDown(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL);
-
 			// Ctrl-Z takes back the last stroke or whole-page action, Ctrl-C
 			// and Ctrl-V move a whole page around. The screen never sees these
 			// keys, so they cannot also act on the text - and in text mode this
 			// method has already returned, so vanilla's own Ctrl-C and Ctrl-V
 			// keep working there.
-			if (control) {
-				switch (event.key()) {
-					case GLFW.GLFW_KEY_Z -> {
-						this.session.undo();
-						update();
-						return false;
-					}
-					case GLFW.GLFW_KEY_C -> {
-						onCopy();
-						return false;
-					}
-					case GLFW.GLFW_KEY_V -> {
-						onPaste();
-						return false;
-					}
-					default -> {
-						// falls through to the normal handling below
-					}
-				}
+			//
+			// Copy and paste go through Minecraft's own predicates, which know
+			// what those chords are on every platform. Undo has no equivalent,
+			// so it is matched by letter.
+			if (event.isCopy()) {
+				onCopy();
+				return false;
 			}
 
-			return event.key() == GLFW.GLFW_KEY_ESCAPE;
+			if (event.isPaste()) {
+				onPaste();
+				return false;
+			}
+
+			if (event.hasControlDown() && isLetter(event.input(), 'Z')) {
+				this.session.undo();
+				update();
+				return false;
+			}
+
+			return event.isEscape();
 		});
 	}
 
@@ -273,18 +267,18 @@ public final class DrawToolbar {
 	private void onPaste() {
 		this.session.pastePage(
 				this.currentPage.getAsInt(),
-				isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT));
+				isShiftDown());
 		update();
 	}
 
 	private void onTool(Tool tool) {
 		this.session.setTool(tool);
 
-		if (isKeyDown(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL)) {
+		if (isControlDown()) {
 			this.session.growBrush();
-		} else if (isKeyDown(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT)) {
+		} else if (isAltDown()) {
 			this.session.shrinkBrush();
-		} else if (isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT)) {
+		} else if (isShiftDown()) {
 			int page = this.currentPage.getAsInt();
 			this.session.beginEdit(page);
 
@@ -353,11 +347,11 @@ public final class DrawToolbar {
 		int modifier = 0;
 
 		if (hovered != 0) {
-			if (isKeyDown(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL)) {
+			if (isControlDown()) {
 				modifier = 1;
-			} else if (isKeyDown(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT)) {
+			} else if (isAltDown()) {
 				modifier = 2;
-			} else if (isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT)) {
+			} else if (isShiftDown()) {
 				modifier = 3;
 			}
 		}
@@ -384,11 +378,11 @@ public final class DrawToolbar {
 		String suffix = superscript(this.session.brushSize(tool));
 
 		if (isOver(button, mouseX, mouseY)) {
-			if (isKeyDown(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL)) {
+			if (isControlDown()) {
 				suffix = GLYPH_BIGGER;
-			} else if (isKeyDown(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT)) {
+			} else if (isAltDown()) {
 				suffix = GLYPH_SMALLER;
-			} else if (isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT)) {
+			} else if (isShiftDown()) {
 				suffix = GLYPH_WHOLE_PAGE;
 			}
 		}
@@ -411,13 +405,35 @@ public final class DrawToolbar {
 	}
 
 	/**
-	 * Polls the key state directly, the same way the canvas polls the mouse -
-	 * button callbacks carry no modifier information.
+	 * Modifier state, polled rather than taken from an event, because button
+	 * callbacks carry no modifier information.
+	 *
+	 * <p>Asked of Minecraft rather than of the window library: 26.3 replaced
+	 * GLFW with SDL, and code touching {@code org.lwjgl.glfw.GLFW} does not
+	 * merely misbehave there, it fails to link.
 	 */
-	private static boolean isKeyDown(int leftKey, int rightKey) {
-		long window = Minecraft.getInstance().getWindow().handle();
+	private static boolean isControlDown() {
+		return Minecraft.getInstance().hasControlDown();
+	}
 
-		return GLFW.glfwGetKey(window, leftKey) == GLFW.GLFW_PRESS
-				|| GLFW.glfwGetKey(window, rightKey) == GLFW.GLFW_PRESS;
+	private static boolean isAltDown() {
+		return Minecraft.getInstance().hasAltDown();
+	}
+
+	private static boolean isShiftDown() {
+		return Minecraft.getInstance().hasShiftDown();
+	}
+
+	/**
+	 * Whether a key code names the given letter.
+	 *
+	 * <p>Only for the two shortcuts Minecraft has no predicate of its own for;
+	 * copy, paste and escape all go through its own. Both cases are accepted
+	 * because the code is whatever the window library reports, and the two
+	 * disagree: GLFW names letter keys by their uppercase character, SDL by the
+	 * lowercase one.
+	 */
+	private static boolean isLetter(int input, char upper) {
+		return input == upper || input == Character.toLowerCase(upper);
 	}
 }

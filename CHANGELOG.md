@@ -2,19 +2,31 @@
 
 ## 1.4.0
 
-### Runs on newer Minecraft versions instead of refusing to load
+### Works on Minecraft 26.3
 
-The Minecraft dependency was `~26.2`, which means 26.2 and its patch releases
-and nothing else, so 26.3 snapshots were rejected outright.
+Two things stood between the mod and 26.3, and the second one was not obvious.
 
-It is now `>=26.2-`, which admits pre-releases and every later version. This is
-a deliberate trade: the mod can no longer promise that a future Minecraft will
-not move something it hooks into, and if that happens the failure is a crash on
-startup rather than a polite message. In exchange nobody has to wait for a
-release that only changes one line, and the mod keeps working across the
-patch releases where nothing changed at all.
+**The version range.** It was `~26.2`, meaning 26.2 and its patch releases and
+nothing else, so the loader refused 26.3 outright. It is now `>=26.2-`, with
+the trailing dash so pre-releases count.
 
-If a future version ever does break it, the fix ships as a normal update.
+**26.3 replaced GLFW with SDL.** The mod polled mouse buttons and modifier keys
+straight from `org.lwjgl.glfw.GLFW`, which does not merely behave differently
+on 26.3, it is not on the classpath at all. Opening a book crashed the game
+with `NoClassDefFoundError`.
+
+All of that now goes through Minecraft's own abstractions instead:
+`MouseHandler` for button state, `Minecraft.hasShiftDown()` and friends for
+modifiers, and the input event's own `isCopy()` / `isPaste()` / `isEscape()`
+for those chords. Nothing in the mod touches a window library any more, which
+is both why it survives the SDL move and why it will survive the next one.
+
+**The trade.** Accepting every later version means the mod can no longer
+promise that a future Minecraft has not moved something it hooks into, and if
+that happens the failure is a crash rather than a polite message. In exchange
+nobody waits for a release that only changes one line, and it keeps working
+across the patch releases where nothing changed at all. If a version does break
+it, the fix ships as a normal update.
 
 ## 1.3.1
 
