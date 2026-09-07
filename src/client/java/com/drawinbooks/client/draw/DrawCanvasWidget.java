@@ -2,8 +2,11 @@ package com.drawinbooks.client.draw;
 
 import java.util.function.IntSupplier;
 
+import com.drawinbooks.DrawInBooks;
 import com.drawinbooks.client.config.DrawConfig;
 import com.drawinbooks.component.PageBitmaps;
+
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -48,6 +51,12 @@ public final class DrawCanvasWidget extends AbstractWidget {
 
 	/** Middle button state, so picking a color fires once per press. */
 	private boolean middleHeld;
+
+	/**
+	 * Cleared the first time requesting a cursor shape fails, so the attempt is
+	 * made once per session rather than once per frame.
+	 */
+	private static boolean cursorSupported = true;
 
 	public DrawCanvasWidget(int x, int y, DrawingSession session, IntSupplier currentPage) {
 		this(x, y, session, currentPage, true);
@@ -158,6 +167,52 @@ public final class DrawCanvasWidget extends AbstractWidget {
 
 		this.lastPx = px;
 		this.lastPy = py;
+	}
+
+	/**
+	 * A crosshair over the page while drawing, instead of the text caret the
+	 * edit box underneath asks for.
+	 *
+	 * <p>A crosshair rather than a hand: the canvas is one bitmap pixel per GUI
+	 * pixel, and a crosshair is the one shape that says exactly which pixel is
+	 * about to be hit. A pointing hand means "this is clickable", which is not
+	 * the question here.
+	 *
+	 * <p>Both this widget and the text field ask for a cursor, and the request
+	 * is a single field on the extractor, so the last writer wins. This canvas
+	 * is added to the screen after the text field and therefore draws after it.
+	 * In text mode nothing is requested at all, so the caret comes back on its
+	 * own.
+	 */
+	@Override
+	protected void handleCursor(GuiGraphicsExtractor graphics) {
+		if (this.editable && this.session.isDrawMode() && requestCrosshair(graphics)) {
+			return;
+		}
+
+		super.handleCursor(graphics);
+	}
+
+	/**
+	 * @return whether the cursor was actually changed; false once the version
+	 *         has shown it has no such API, after which the caret is simply
+	 *         left alone rather than the game being taken down over a cursor
+	 */
+	private static boolean requestCrosshair(GuiGraphicsExtractor graphics) {
+		if (!cursorSupported) {
+			return false;
+		}
+
+		try {
+			graphics.requestCursor(CursorTypes.CROSSHAIR);
+			return true;
+		} catch (Throwable unavailable) {
+			cursorSupported = false;
+			DrawInBooks.LOGGER.warn(
+					"This Minecraft version does not let a widget request a cursor shape, so the text caret "
+							+ "stays while drawing: {}", unavailable.toString());
+			return false;
+		}
 	}
 
 	/**
