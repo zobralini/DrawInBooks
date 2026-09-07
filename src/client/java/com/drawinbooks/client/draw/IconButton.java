@@ -1,6 +1,13 @@
 package com.drawinbooks.client.draw;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.drawinbooks.DrawInBooks;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -64,6 +71,10 @@ public final class IconButton extends AbstractWidget {
 	 */
 	private static boolean backgroundSupported = true;
 
+	/** The looked-up pipeline, and whether the lookup has been done. */
+	private static RenderPipeline guiTexturePipeline;
+	private static boolean pipelineResolved;
+
 	public IconButton(int x, int y, int width, int height, Component message, OnPress action) {
 		this(x, y, width, height, message, action, null);
 	}
@@ -81,7 +92,7 @@ public final class IconButton extends AbstractWidget {
 
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		boolean textured = this.texture != null && drawBackground(graphics);
+		boolean textured = this.texture != null && backgroundSupported && drawBackground(graphics);
 
 		if (!textured && this.isHovered) {
 			graphics.fill(getX(), getY(), getX() + this.width, getY() + this.height, HOVER_TINT);
@@ -108,27 +119,22 @@ public final class IconButton extends AbstractWidget {
 	/**
 	 * Draws the button's background sheet.
 	 *
-	 * <p>Wrapped in a catch of {@link Throwable} on purpose, and the catch is
-	 * the point rather than an afterthought. Blitting needs a render pipeline
-	 * constant, and those move: {@code RenderPipelines.GUI_TEXTURED} exists in
-	 * 26.2 and does not in 26.3, so on 26.3 this line throws
-	 * {@link NoSuchFieldError} the first time a book is opened. Linkage errors
-	 * are not exceptions a normal {@code catch} would see, which is why the net
-	 * is this wide.
-	 *
-	 * <p>A background is decoration. Losing it should cost the button its frame
-	 * and nothing else, so the failure is recorded once and every later frame
-	 * quietly draws the frameless version instead.
+	 * <p>Still wrapped in a catch of {@link Throwable}: the pipeline is found,
+	 * but the blit method it is passed to could still move, and linkage errors
+	 * are not exceptions a normal {@code catch} would see. A background is
+	 * decoration - losing it should cost the button its frame and nothing else.
 	 *
 	 * @return whether the background was actually drawn
 	 */
 	private boolean drawBackground(GuiGraphicsExtractor graphics) {
-		if (!backgroundSupported) {
+		RenderPipeline pipeline = guiTexturePipeline();
+
+		if (pipeline == null) {
 			return false;
 		}
 
 		try {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, this.texture,
+			graphics.blit(pipeline, this.texture,
 					getX(), getY(),
 					0.0F, this.isHovered ? this.frameHeight : 0.0F,
 					this.width, this.height,
@@ -137,10 +143,84 @@ public final class IconButton extends AbstractWidget {
 		} catch (Throwable unavailable) {
 			backgroundSupported = false;
 			DrawInBooks.LOGGER.warn(
-					"This Minecraft version does not provide the GUI texture pipeline this mod draws button "
-							+ "backgrounds with, so the toolbar will be frameless: {}", unavailable.toString());
+					"Drawing a button background failed, so the toolbar will be frameless: {}",
+					unavailable.toString());
 			return false;
 		}
+	}
+
+	/**
+	 * The pipeline for drawing a plain textured quad in a GUI, <b>looked up by
+	 * name at runtime rather than referenced directly</b>.
+	 *
+	 * <p>Referencing {@code RenderPipelines.GUI_TEXTURED} in bytecode ties the
+	 * mod to that exact field: 26.2 has it, 26.3 does not, and the result is a
+	 * {@link NoSuchFieldError} the first time a book is opened. The class is
+	 * still there in 26.3 - only the field was renamed - so asking it what
+	 * fields it actually has finds whatever the pipeline is called now, on this
+	 * version and, with luck, on the next one.
+	 *
+	 * <p>Exact name first, then the shortest remaining candidate, on the
+	 * assumption that a plain {@code GUI_TEXTURED_SOMETHING} is a variant of
+	 * the plain one and the plain one is what a button background wants.
+	 *
+	 * @return the pipeline, or null if this version has nothing that looks like
+	 *         one, in which case every button is simply frameless
+	 */
+	private static RenderPipeline guiTexturePipeline() {
+		if (pipelineResolved) {
+			return guiTexturePipeline;
+		}
+
+		pipelineResolved = true;
+
+		try {
+			List<String> candidates = new ArrayList<>();
+			Field chosen = null;
+
+			for (Field field : RenderPipelines.class.getFields()) {
+				if (!Modifier.isStatic(field.getModifiers()) || field.getType() != RenderPipeline.class) {
+					continue;
+				}
+
+				String name = field.getName();
+				candidates.add(name);
+
+				if (!name.contains("GUI") || !name.contains("TEXTURE")) {
+					continue;
+				}
+
+				if ("GUI_TEXTURED".equals(name)) {
+					chosen = field;
+					break;
+				}
+
+				if (chosen == null || name.length() < chosen.getName().length()) {
+					chosen = field;
+				}
+			}
+
+			if (chosen == null) {
+				DrawInBooks.LOGGER.warn(
+						"No GUI texture pipeline found on this version, so the toolbar will be frameless. "
+								+ "Pipelines this version does have: {}", candidates);
+				return null;
+			}
+
+			if (!"GUI_TEXTURED".equals(chosen.getName())) {
+				DrawInBooks.LOGGER.info(
+						"Drawing button backgrounds with RenderPipelines.{}, since GUI_TEXTURED is not present "
+								+ "on this version.", chosen.getName());
+			}
+
+			guiTexturePipeline = (RenderPipeline) chosen.get(null);
+		} catch (Throwable unavailable) {
+			DrawInBooks.LOGGER.warn(
+					"Could not look up a GUI texture pipeline, so the toolbar will be frameless: {}",
+					unavailable.toString());
+		}
+
+		return guiTexturePipeline;
 	}
 
 	@Override

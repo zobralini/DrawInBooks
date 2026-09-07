@@ -34,13 +34,17 @@ the library changed. Attack draws, use erases, pick-block picks up the ink
 under the cursor. A player who has swapped their mouse buttons now gets what
 they expect instead of what the hardware reports.
 
-**The button background degrades instead of crashing.** Blitting a texture
+**The button background keeps working across versions.** Blitting a texture
 needs a render pipeline constant, and `RenderPipelines.GUI_TEXTURED` exists in
 26.2 but not in 26.3, so the mode toggle's parchment background was the next
-thing to bring the game down. It is now attempted once and, if the pipeline
-isn't there, the toolbar simply goes frameless for the rest of the session and
-says so in the log. A background is decoration; losing it should cost a frame,
-not the game.
+thing to bring the game down.
+
+Rather than name that field in the bytecode, the pipeline is now looked up by
+name at runtime. The class is still there on 26.3, only the field was renamed,
+so asking it what it actually has finds whatever the pipeline is called now.
+If a version has nothing that looks like one, the toolbar goes frameless and
+the log lists what that version does have - which is a bug report that
+diagnoses itself.
 
 **The trade.** Accepting every later version means the mod can no longer
 promise that a future Minecraft has not moved something it hooks into, and if
