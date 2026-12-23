@@ -26,7 +26,7 @@ The mod:
 gradlew build
 ```
 
-Upload `build/libs/drawinbooks-1.4.0.jar` — **not** the `-sources` one. The
+Upload `build/libs/drawinbooks-1.5.0.jar` — **not** the `-sources` one. The
 same jar works on both a client and a Fabric server.
 
 The Paper plugin is a separate Gradle project, because it builds against the
@@ -43,7 +43,7 @@ compiling with it. If either reports "invalid source release" or "This build
 uses a Java 17 JVM", point `JAVA_HOME` at the JDK 25 install and run
 `gradlew --stop` first - a daemon started on the old JVM outlives the change.
 
-That produces `paper/build/libs/drawinbooks-paper-1.4.0.jar`. Upload it as a
+That produces `paper/build/libs/drawinbooks-paper-1.5.0.jar`. Upload it as a
 second file on the same Modrinth version, or as its own project — Modrinth
 allows additional files per version, which is the simpler option.
 
@@ -59,7 +59,7 @@ redeployed alongside the mod. A 1.1.0-or-newer client will not save to a 1.0.x
 plugin — the channel name changed on purpose, so the mismatch is detected and
 logged instead of silently corrupting anything.
 
-**Nothing since is.** Everything from 1.2.0 to 1.4.0 touches neither the format
+**Nothing since is.** Everything from 1.2.0 to 1.5.0 touches neither the format
 nor the protocol, so a 1.1.0 plugin still works. Rebuild it anyway to keep the pair
 obviously matched.
 
@@ -68,14 +68,18 @@ obviously matched.
 Every field value and the full page body are in **[MODRINTH.md](MODRINTH.md)**,
 written to be pasted straight in. Short version: name *Draw In Books*, slug
 `draw-in-books`, **LGPL-3.0-only**, client required / server optional, Fabric
-26.2, upload `drawinbooks-1.4.0.jar` as a **release** with Fabric API as a
+26.4.1, upload `drawinbooks-1.5.0.jar` as a **release** with Fabric API as a
 required dependency, and attach the Paper plugin jar as a second file.
 
-On Modrinth, set the Fabric API dependency to **0.154.0 or newer**. That bound
-is not the version this is built against — it is the version that first shipped
-`ScreenKeyboardEvents.allowCharType`, added in FabricMC/fabric#4948 and
-released as `0.154.0+26.2`. Everything else this mod touches is older than
-that.
+On Modrinth, set the Fabric API dependency to **0.170.0 or newer**, and the game
+version to **26.4 or newer** — not 26.2. Unlike the old `0.154.0` bound, which
+was merely the version that first shipped `ScreenKeyboardEvents.allowCharType`,
+this one is a hard floor: 26.4 dropped `mouseX`, `mouseY` and `tickProgress`
+from `ScreenEvents.beforeExtract`/`afterExtract` and from
+`extractWidgetRenderState`, moving them onto `GuiGraphicsExtractor` itself, so a
+jar built against the new signature throws `AbstractMethodError` on an older
+Fabric API rather than failing to load. Declaring the floor is what turns that
+crash into a refusal with a readable message.
 
 If the project already exists on Modrinth from an earlier upload, the license
 field has to be changed there by hand — Modrinth does not read it from the jar.

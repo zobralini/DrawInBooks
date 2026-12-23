@@ -1,6 +1,6 @@
 # Draw in Books
 
-Fabric mod for Minecraft **26.2** that lets players draw on book & quill pages,
+Fabric mod for Minecraft **26.4.1** that lets players draw on book & quill pages,
 fully independent of the vanilla text layer. Designed to feel like something
 that could have shipped in vanilla: no new items, no new blocks, no new
 textures, no registry entries — two mixins, a small toolbar, and a fixed-size
@@ -29,13 +29,13 @@ From the project root:
 ./gradlew build        # builds the mod jar into build/libs/
 ./gradlew runClient    # launches a dev client
 ./gradlew test         # runs the format-validation unit tests
-./gradlew genSources   # decompiled 26.2 sources for reference
+./gradlew genSources   # decompiled 26.4.1 sources for reference
 ```
 
 > **Note on mappings:** the original spec asked for Yarn, but Yarn ended with
 > 1.21.11 — Minecraft 26.x ships unobfuscated and Fabric dropped third-party
 > mappings. This project uses the new non-remapping `net.fabricmc.fabric-loom`
-> plugin (1.17-SNAPSHOT) with Mojang's own class names (e.g.
+> plugin (1.20.2) with Mojang's own class names (e.g.
 > `net.minecraft.client.gui.screens.inventory.BookEditScreen`,
 > `net.minecraft.resources.Identifier`).
 
@@ -383,6 +383,20 @@ hold at most one partial drawing in server memory. The plugin duplicates the
 validation constants rather than sharing them, because it must compile against
 the Bukkit API alone — the cost is two places to change, which is why the
 format is deliberately trivial.
+
+**The plugin's server range is wide on purpose, and does not track the game
+version.** It compiles against `paper-api` 1.21.4 and declares
+`api-version: '1.21'`, and both of those are deliberate: `api-version` is a
+floor, not a target, so a server older than it refuses the plugin while a newer
+one loads it. The API surface was re-checked against `paper-api` 26.4.1 —
+`registerIncomingPluginChannel`, the `(String, Player, byte[])` overload of
+`onPluginMessageReceived`, the `(Plugin, String)` `NamespacedKey` constructor,
+`PlayerInventory`'s `getItem`/`setItem(EquipmentSlot)`,
+`PersistentDataType.BYTE_ARRAY` and the two book `Material`s are all still
+present and none is deprecated, so the existing jar needs no rebuild for
+26.4.1. Raising the dependency would in fact narrow the range: the 26.4.1
+artifact is Java 25 bytecode, which would force `release 25` and drop the Java
+21 servers the jar runs on today.
 
 **The tools hide themselves where they would not work.** A server announces
 every plugin-message channel it listens on when you join, so

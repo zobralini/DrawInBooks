@@ -66,7 +66,7 @@ public abstract class BookViewScreenMixin extends Screen {
 
 		CanvasRenderer.RunCache cache = new CanvasRenderer.RunCache();
 
-		ScreenEvents.afterExtract(self).register((screen, graphics, mouseX, mouseY, tickProgress) -> {
+		ScreenEvents.afterExtract(self).register((screen, graphics) -> {
 			drawinbooks$refresh();
 
 			List<byte[]> pages = this.drawinbooks$pages;

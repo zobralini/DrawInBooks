@@ -61,9 +61,9 @@ public final class DrawCanvasWidget extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		int px = BookLayout.pixelX(mouseX - getX());
-		int py = BookLayout.pixelY(mouseY - getY());
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+		int px = BookLayout.pixelX(graphics.mouseX() - getX());
+		int py = BookLayout.pixelY(graphics.mouseY() - getY());
 		boolean overCanvas = px >= 0 && py >= 0;
 
 		if (this.editable) {

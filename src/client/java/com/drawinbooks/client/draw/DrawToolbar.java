@@ -190,7 +190,7 @@ public final class DrawToolbar {
 		// Labels change with the held modifier, so they are checked every
 		// frame - but only rebuilt when something actually differs.
 		ScreenEvents.beforeExtract(screen).register(
-				(s, graphics, mouseX, mouseY, tickProgress) -> update(mouseX, mouseY));
+				(s, graphics) -> update(graphics.mouseX(), graphics.mouseY()));
 
 		blockTextInput(screen, pageArea);
 	}
@@ -249,8 +249,8 @@ public final class DrawToolbar {
 		// been extracted. A widget can ask too, but the request is a single
 		// field and the screen writes to it after its children, so anything a
 		// widget asks for is overwritten before it reaches the window.
-		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, tickProgress) -> {
-			if (this.session.isDrawMode() && pageArea.contains(mouseX, mouseY)) {
+		ScreenEvents.afterExtract(screen).register((s, graphics) -> {
+			if (this.session.isDrawMode() && pageArea.contains(graphics.mouseX(), graphics.mouseY())) {
 				requestCrosshair(graphics);
 			}
 		});
@@ -383,12 +383,12 @@ public final class DrawToolbar {
 
 		this.modeButton.setMessage(Component.literal(draw ? GLYPH_TEXT : GLYPH_DRAW));
 
-		this.penButton.visible = draw;
-		this.eraserButton.visible = draw;
-		this.colorButton.visible = draw;
-		this.copyButton.visible = draw;
-		this.pasteButton.visible = draw;
-		this.settingsButton.visible = draw;
+		this.penButton.setVisible(draw);
+		this.eraserButton.setVisible(draw);
+		this.colorButton.setVisible(draw);
+		this.copyButton.setVisible(draw);
+		this.pasteButton.setVisible(draw);
+		this.settingsButton.setVisible(draw);
 
 		this.penButton.setMessage(toolLabel(this.penButton, GLYPH_PEN, Tool.PEN, mouseX, mouseY));
 		this.eraserButton.setMessage(toolLabel(this.eraserButton, GLYPH_ERASER, Tool.ERASER, mouseX, mouseY));
@@ -464,7 +464,7 @@ public final class DrawToolbar {
 	}
 
 	private static boolean isOver(IconButton button, int mouseX, int mouseY) {
-		return button != null && button.visible
+		return button != null && button.isVisible()
 				&& mouseX >= button.getX() && mouseX < button.getX() + button.getWidth()
 				&& mouseY >= button.getY() && mouseY < button.getY() + button.getHeight();
 	}

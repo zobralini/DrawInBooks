@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.5.0
+
+### Works on Minecraft 26.4.1
+
+On 26.4 the game crashed the moment a book screen was drawn, with
+`AbstractMethodError: ... does not define or inherit an implementation of the
+resolved method 'beforeExtract(Screen, GuiGraphicsExtractor)'`.
+
+**26.4 moved the mouse out of the render-state callbacks.** `mouseX`, `mouseY`
+and `tickProgress` were parameters on `ScreenEvents.beforeExtract` and
+`afterExtract`, on `AbstractWidget.extractWidgetRenderState` and on
+`Screen.extractRenderState`; they are now accessors on `GuiGraphicsExtractor`
+itself — `mouseX()`, `mouseY()`, `partialTicks()`. Nothing was lost, so every
+call site simply reads them off the extractor it was already handed.
+
+**`AbstractWidget.visible` became `protected`**, and the toolbar set it on its
+buttons from outside. It now goes through `setVisible()` and `isVisible()`.
+
+**The version range was the actual bug.** `>=26.2-` is open-ended upward, so the
+loader cheerfully started a mod compiled against the 26.2 signatures on a 26.4
+client and let it die at the first frame. A floor that is too low does not
+degrade, it crashes: the loader can only refuse what it is told to refuse. The
+range is now `>=26.4-`, with Fabric API at `>=0.170.0` and the loader at
+`>=0.20.1`, which turns a mismatch back into a readable refusal.
+
+This does mean **1.5.0 drops 26.2 and 26.3** — the two signatures cannot coexist
+in one jar. 1.4.0 remains the build for those.
+
+Toolchain moved with it: Loom 1.20.2 (1.17-SNAPSHOT could not parse 26.4.1's
+version metadata, failing with `NumberFormatException: For input string:
+"3-mojang"`), which in turn needs Gradle 9.9.4.
+
+### The Paper plugin is current for Minecraft 26.4.1
+
+No code change: `drawinbooks-paper-1.4.0.jar` already loads and works on a
+26.4.1 server, and the 1.5.0 jar is byte-for-byte the same plugin. It is
+rebuilt only to keep the mod and plugin version numbers in lockstep, as
+[PUBLISHING.md](PUBLISHING.md) describes — the plugin's compatibility does not
+come from being recompiled.
+
+Paper's own versioning has moved with the game — its artifacts are now
+`26.4.1.build.NN-alpha` rather than `1.21.4-R0.1-SNAPSHOT`, and 26.4.1 has only
+alpha builds so far, with the stable channel still on 26.3. None of that
+reaches this plugin. The whole API surface it touches was re-checked against
+`paper-api` 26.4.1 and is unchanged: `registerIncomingPluginChannel`, the
+`(String, Player, byte[])` overload of `onPluginMessageReceived`, the
+`(Plugin, String)` `NamespacedKey` constructor, `PlayerInventory`'s
+`getItem`/`setItem(EquipmentSlot)`, `PersistentDataType.BYTE_ARRAY` and
+`WRITABLE_BOOK`/`WRITTEN_BOOK` — all present, none deprecated.
+
+The dependency therefore stays at `paper-api` 1.21.4 and `api-version` stays at
+`'1.21'`. Both are deliberate and were reconsidered rather than left alone:
+`api-version` is a floor, so a server below it refuses the plugin and anything
+above it loads it, and Paper accepts 1.13 through 26.3 as values. Raising
+either would *narrow* what the jar runs on — the 26.4.1 artifact is Java 25
+bytecode, which forces `release 25` and drops the Java 21 servers the jar
+serves today.
+
 ## 1.4.0
 
 ### Works on Minecraft 26.3

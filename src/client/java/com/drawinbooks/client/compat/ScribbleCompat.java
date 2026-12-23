@@ -248,7 +248,7 @@ public final class ScribbleCompat {
 
 		Reader reader = new Reader();
 
-		ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, tickProgress) -> {
+		ScreenEvents.afterExtract(screen).register((s, graphics) -> {
 			List<byte[]> pages = reader.pages(screen);
 
 			if (pages == null) {

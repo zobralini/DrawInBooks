@@ -24,19 +24,19 @@
 
 | Field | Value |
 |---|---|
-| File | `build/libs/drawinbooks-1.4.0.jar` (not `-sources`) |
-| Additional file | `paper/build/libs/drawinbooks-paper-1.4.0.jar` |
-| Version number | `1.4.0` |
-| Version name | `1.4.0` |
+| File | `build/libs/drawinbooks-1.5.0.jar` (not `-sources`) |
+| Additional file | `paper/build/libs/drawinbooks-paper-1.5.0.jar` |
+| Version number | `1.5.0` |
+| Version name | `1.5.0` |
 | Release channel | **Release** |
 | Loaders | Fabric |
-| Game versions | 26.2 |
+| Game versions | 26.4.1 |
 | Dependencies | Fabric API — **required** |
 
 Release channel, not beta: every path in the mod has now been used in a real
 game — singleplayer, a Fabric server, a Paper server, and alongside Scribble.
 
-Version changelog — paste the `1.4.0` section from `CHANGELOG.md`.
+Version changelog — paste the `1.5.0` section from `CHANGELOG.md`.
 
 ---
 
@@ -127,6 +127,11 @@ servers that don't run Fabric. It uses nothing but the Bukkit API, so it runs
 on Bukkit, Spigot, Paper and the Paper forks alike. Install either one and
 drawing works in survival for everyone, with no permissions to hand out.
 
+The plugin does not have to be rebuilt for each game version, and the attached
+jar is current for **Paper 26.4.1**: it declares `api-version: '1.21'`, which is
+a floor rather than a target, and every Bukkit call it makes still exists
+unchanged in the 26.4.1 API. One jar covers 1.21 through 26.4.x.
+
 **Update both together.** 1.1.0 changed how the drawing reaches the server, so
 a 1.1.0-or-newer client will not save to a 1.0.x server or plugin. It says so in
 the log rather than failing quietly, but the fix is to update both sides.
@@ -151,7 +156,7 @@ There's a full breakdown, including measured compression figures, in the
 
 ## Requirements
 
-Minecraft 26.2 · Fabric Loader 0.19.3+ · **Fabric API 0.154.0+** · Java 25
+Minecraft 26.4+ · Fabric Loader 0.20.1+ · **Fabric API 0.170.0+** · Java 25
 
 Free software under the **LGPL-3.0** — put it in a modpack, or build on it,
 without asking. [Source on GitHub](https://github.com/zobralini/DrawInBooks).

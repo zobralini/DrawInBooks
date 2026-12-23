@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.drawinbooks'
-version = '1.4.0'
+version = '1.5.0'
 
 repositories {
 	mavenCentral()
@@ -20,6 +20,19 @@ dependencies {
 // The plugin only uses the Bukkit API and plain Java, so it is compiled
 // against an older Paper API on purpose: nothing here touches version
 // specific internals, and a lower target keeps it loading on more servers.
+//
+// Re-checked against paper-api 26.4.1, which is where Paper's own versioning
+// moved: every call this plugin makes is still present and none of it is
+// deprecated - registerIncomingPluginChannel, the (String, Player, byte[])
+// overload of onPluginMessageReceived, the (Plugin, String) NamespacedKey
+// constructor, PlayerInventory's getItem/setItem(EquipmentSlot),
+// PersistentDataType.BYTE_ARRAY and the two book Materials. So the dependency
+// deliberately does not follow the server version. Raising it to 26.4.1 would
+// buy nothing and cost something: that artifact is Java 25 bytecode, which
+// forces release 25 below, and the jar would then stop loading on the Java 21
+// servers it serves today. The same goes for plugin.yml's api-version, which
+// is a floor rather than a target - Paper accepts 1.13 through 26.3 and
+// refuses a plugin whose floor is above the server.
 //
 // A toolchain rather than source/target compatibility. Those two only ask the
 // compiler to accept and emit an older format, and fail outright when Gradle

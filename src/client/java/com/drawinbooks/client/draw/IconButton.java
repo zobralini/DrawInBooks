@@ -79,7 +79,7 @@ public final class IconButton extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		boolean textured = this.texture != null && backgroundSupported && drawBackground(graphics);
 
 		if (!textured && this.isHovered) {
